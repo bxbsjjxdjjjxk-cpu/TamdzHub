@@ -1,0 +1,639 @@
+--// TAMDZ HUB FINAL V2
+--// FULL VISUAL HUB
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+--========================
+-- UI
+--========================
+local Rayfield = loadstring(game:HttpGet(
+"https://sirius.menu/rayfield"
+))()
+
+local Window = Rayfield:CreateWindow({
+Name = "Tamdz Hub Final V2",
+LoadingTitle = "Tamdz Hub",
+LoadingSubtitle = "Full Version",
+ConfigurationSaving = {
+Enabled = false,
+},
+KeySystem = false,
+})
+
+local ESPTab = Window:CreateTab("ESP",4483362458)
+local MainTab = Window:CreateTab("Main",4483362458)
+local AimTab = Window:CreateTab("Aim",4483362458)
+local PlayerTab = Window:CreateTab("Player",4483362458)
+
+--========================
+-- SETTINGS
+--========================
+_G.PlayerESP = false
+_G.NameESP = false
+_G.DistanceESP = false
+_G.HitboxESP = false
+_G.EnemyOnly = false
+
+_G.SpeedEnabled = false
+_G.JumpEnabled = false
+_G.Noclip = false
+_G.Fly = false
+
+_G.ShowFOV = false
+_G.FOVSize = 100
+
+_G.FixLag = false
+_G.FixLag2 = false
+
+_G.Crosshair = false
+_G.TargetIndicator = false
+
+_G.WalkSpeed = 16
+_G.JumpPower = 50
+
+--========================
+-- FPS GUI
+--========================
+local FPSGui = Instance.new("ScreenGui")
+FPSGui.Parent = game.CoreGui
+
+local FPSFrame = Instance.new("Frame")
+FPSFrame.Parent = FPSGui
+FPSFrame.Size = UDim2.new(0,120,0,35)
+FPSFrame.Position = UDim2.new(0,10,0,10)
+FPSFrame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+
+local Corner = Instance.new("UICorner")
+Corner.Parent = FPSFrame
+
+local FPSText = Instance.new("TextLabel")
+FPSText.Parent = FPSFrame
+FPSText.Size = UDim2.new(1,0,1,0)
+FPSText.BackgroundTransparency = 1
+FPSText.TextColor3 = Color3.fromRGB(255,0,255)
+FPSText.Font = Enum.Font.GothamBold
+FPSText.TextScaled = true
+
+task.spawn(function()
+
+while task.wait(1) do  
+
+    local fps = math.floor(  
+        1 / RunService.RenderStepped:Wait()  
+    )  
+
+    FPSText.Text = "FPS : "..fps  
+
+end
+
+end)
+
+--========================
+-- FOV
+--========================
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Visible = false
+FOVCircle.Color = Color3.fromRGB(255,0,255)
+FOVCircle.Thickness = 2
+FOVCircle.Filled = false
+FOVCircle.NumSides = 100
+
+--========================
+-- CROSSHAIR
+--========================
+local Cross1 = Drawing.new("Line")
+local Cross2 = Drawing.new("Line")
+
+for _,v in pairs({Cross1,Cross2}) do
+v.Visible = false
+v.Color = Color3.fromRGB(255,255,255)
+v.Thickness = 2
+end
+
+--========================
+-- TARGET DOT
+--========================
+local TargetDot = Drawing.new("Circle")
+TargetDot.Visible = false
+TargetDot.Radius = 6
+TargetDot.Filled = true
+TargetDot.Color = Color3.fromRGB(255,0,255)
+
+--========================
+-- ESP
+--========================
+function AddESP(plr)
+
+if plr == LocalPlayer then return end  
+
+local function Setup(char)  
+
+    repeat task.wait()  
+    until char:FindFirstChild("Head")  
+
+    repeat task.wait()  
+    until char:FindFirstChild("HumanoidRootPart")  
+
+    local Head = char.Head  
+    local HRP = char.HumanoidRootPart  
+
+    local Billboard = Instance.new("BillboardGui")  
+    Billboard.Parent = Head  
+    Billboard.Size = UDim2.new(0,200,0,50)  
+    Billboard.StudsOffset = Vector3.new(0,3,0)  
+    Billboard.AlwaysOnTop = true  
+
+    local Text = Instance.new("TextLabel")  
+    Text.Parent = Billboard  
+    Text.Size = UDim2.new(1,0,1,0)  
+    Text.BackgroundTransparency = 1  
+    Text.TextColor3 = Color3.fromRGB(255,0,255)  
+    Text.TextStrokeTransparency = 0  
+    Text.TextScaled = true  
+    Text.Font = Enum.Font.GothamBold  
+
+    local Highlight = Instance.new("Highlight")  
+    Highlight.Parent = char  
+    Highlight.FillColor = Color3.fromRGB(255,0,255)  
+    Highlight.OutlineColor = Color3.fromRGB(255,255,255)  
+    Highlight.FillTransparency = 0.5  
+
+    local OldSize = HRP.Size  
+
+    RunService.RenderStepped:Connect(function()  
+
+        local SameTeam = false  
+
+        pcall(function()  
+
+            if plr.Team == LocalPlayer.Team then  
+                SameTeam = true  
+            end  
+
+        end)  
+
+        local ShowESP = true  
+
+        if _G.EnemyOnly then  
+            ShowESP = not SameTeam  
+        end  
+
+        Highlight.Enabled =  
+            _G.PlayerESP and ShowESP  
+
+        local Distance = math.floor(  
+            (LocalPlayer.Character  
+            .HumanoidRootPart.Position  
+            - HRP.Position).Magnitude  
+        )  
+
+        local Msg = ""  
+
+        if _G.NameESP then  
+            Msg = plr.Name  
+        end  
+
+        if _G.DistanceESP then  
+            Msg = Msg.."\n["..Distance.."m]"  
+        end  
+
+        Text.Text = Msg  
+
+        Billboard.Enabled =  
+            (_G.NameESP or _G.DistanceESP)  
+            and ShowESP  
+
+        if _G.HitboxESP and ShowESP then  
+
+            HRP.Size = Vector3.new(8,8,8)  
+            HRP.Transparency = 0.5  
+            HRP.CanCollide = false  
+
+        else  
+
+            HRP.Size = OldSize  
+            HRP.Transparency = 1  
+
+        end  
+
+    end)  
+end  
+
+if plr.Character then  
+    Setup(plr.Character)  
+end  
+
+plr.CharacterAdded:Connect(Setup)
+
+end
+
+for _,v in pairs(Players:GetPlayers()) do
+AddESP(v)
+end
+
+Players.PlayerAdded:Connect(AddESP)
+
+--========================
+-- FLY
+--========================
+function StartFly()
+
+local Char = LocalPlayer.Character  
+if not Char then return end  
+
+local HRP =  
+    Char:FindFirstChild("HumanoidRootPart")  
+
+if not HRP then return end  
+
+local BV = Instance.new("BodyVelocity")  
+BV.MaxForce = Vector3.new(9e9,9e9,9e9)  
+BV.Parent = HRP  
+
+while _G.Fly do  
+    task.wait()  
+
+    local Move = Vector3.zero  
+
+    if UIS:IsKeyDown(Enum.KeyCode.W) then  
+        Move += Camera.CFrame.LookVector  
+    end  
+
+    if UIS:IsKeyDown(Enum.KeyCode.S) then  
+        Move -= Camera.CFrame.LookVector  
+    end  
+
+    if UIS:IsKeyDown(Enum.KeyCode.A) then  
+        Move -= Camera.CFrame.RightVector  
+    end  
+
+    if UIS:IsKeyDown(Enum.KeyCode.D) then  
+        Move += Camera.CFrame.RightVector  
+    end  
+
+    BV.Velocity = Move * 100  
+end  
+
+BV:Destroy()
+
+end
+
+--========================
+-- MAIN LOOP
+--========================
+RunService.RenderStepped:Connect(function()
+
+local Char = LocalPlayer.Character  
+if not Char then return end  
+
+local Humanoid = Char:FindFirstChild("Humanoid")  
+
+if Humanoid then  
+
+    if _G.SpeedEnabled then  
+        Humanoid.WalkSpeed = _G.WalkSpeed  
+    else  
+        Humanoid.WalkSpeed = 16  
+    end  
+
+    if _G.JumpEnabled then  
+        Humanoid.JumpPower = _G.JumpPower  
+    else  
+        Humanoid.JumpPower = 50  
+    end  
+
+end  
+
+-- NOCLIP  
+if _G.Noclip then  
+
+    for _,v in pairs(Char:GetDescendants()) do  
+
+        if v:IsA("BasePart") then  
+            v.CanCollide = false  
+        end  
+
+    end  
+end  
+
+-- FOV  
+local Center = Vector2.new(  
+    Camera.ViewportSize.X / 2,  
+    Camera.ViewportSize.Y / 2  
+)  
+
+FOVCircle.Position = Center  
+FOVCircle.Radius = _G.FOVSize  
+FOVCircle.Visible = _G.ShowFOV  
+
+-- CROSSHAIR  
+if _G.Crosshair then  
+
+    Cross1.Visible = true  
+    Cross2.Visible = true  
+
+    Cross1.From = Vector2.new(  
+        Center.X - 10,  
+        Center.Y  
+    )  
+
+    Cross1.To = Vector2.new(  
+        Center.X + 10,  
+        Center.Y  
+    )  
+
+    Cross2.From = Vector2.new(  
+        Center.X,  
+        Center.Y - 10  
+    )  
+
+    Cross2.To = Vector2.new(  
+        Center.X,  
+        Center.Y + 10  
+    )  
+
+else  
+
+    Cross1.Visible = false  
+    Cross2.Visible = false  
+
+end  
+
+-- TARGET DOT  
+local Closest = nil  
+local ClosestDistance = math.huge  
+
+for _,plr in pairs(Players:GetPlayers()) do  
+
+    if plr ~= LocalPlayer  
+    and plr.Character  
+    and plr.Character:FindFirstChild("Head") then  
+
+        local SameTeam = false  
+
+        pcall(function()  
+
+            if plr.Team == LocalPlayer.Team then  
+                SameTeam = true  
+            end  
+
+        end)  
+
+        if not _G.EnemyOnly or not SameTeam then  
+
+            local Pos,Visible =  
+                Camera:WorldToViewportPoint(  
+                    plr.Character.Head.Position  
+                )  
+
+            if Visible then  
+
+                local Dist = (  
+                    Vector2.new(Pos.X,Pos.Y)  
+                    - Center  
+                ).Magnitude  
+
+                if Dist < ClosestDistance  
+                and Dist <= _G.FOVSize then  
+
+                    ClosestDistance = Dist  
+                    Closest = Pos  
+
+                end  
+            end  
+        end  
+    end  
+end  
+
+if _G.TargetIndicator and Closest then  
+
+    TargetDot.Visible = true  
+    TargetDot.Position = Vector2.new(  
+        Closest.X,  
+        Closest.Y  
+    )  
+
+else  
+
+    TargetDot.Visible = false  
+
+end
+
+end)
+
+--========================
+-- PLAYER SYSTEM
+--========================
+local SelectedPlayer = nil
+local PlayerList = {}
+
+for _,v in pairs(Players:GetPlayers()) do
+table.insert(PlayerList,v.Name)
+end
+
+local Dropdown = PlayerTab:CreateDropdown({
+Name = "Select Player",
+Options = PlayerList,
+CurrentOption = nil,
+MultipleOptions = false,
+Callback = function(v)
+SelectedPlayer = v[1]
+end,
+})
+
+PlayerTab:CreateButton({
+Name = "Refresh Player",
+Callback = function()
+
+local NewList = {}  
+
+  for _,v in pairs(Players:GetPlayers()) do  
+      table.insert(NewList,v.Name)  
+  end  
+
+  Dropdown:Refresh(NewList)
+
+end,
+})
+
+PlayerTab:CreateButton({
+Name = "Teleport To Player",
+Callback = function()
+
+if SelectedPlayer then  
+
+      local Target =  
+          Players:FindFirstChild(  
+              SelectedPlayer  
+          )  
+
+      if Target  
+      and Target.Character  
+      and Target.Character:FindFirstChild(  
+          "HumanoidRootPart"  
+      ) then  
+
+          LocalPlayer.Character  
+          .HumanoidRootPart.CFrame =  
+          Target.Character  
+          .HumanoidRootPart.CFrame  
+          * CFrame.new(0,0,3)  
+
+      end  
+  end
+
+end,
+})
+
+--========================
+-- ESP TAB
+--========================
+ESPTab:CreateToggle({
+Name = "ESP Player",
+CurrentValue = false,
+Callback = function(v)
+_G.PlayerESP = v
+end,
+})
+
+ESPTab:CreateToggle({
+Name = "ESP Name",
+CurrentValue = false,
+Callback = function(v)
+_G.NameESP = v
+end,
+})
+
+ESPTab:CreateToggle({
+Name = "ESP Distance",
+CurrentValue = false,
+Callback = function(v)
+_G.DistanceESP = v
+end,
+})
+
+ESPTab:CreateToggle({
+Name = "ESP Hitbox",
+CurrentValue = false,
+Callback = function(v)
+_G.HitboxESP = v
+end,
+})
+
+ESPTab:CreateToggle({
+Name = "Only Enemy",
+CurrentValue = false,
+Callback = function(v)
+_G.EnemyOnly = v
+end,
+})
+
+--========================
+-- MAIN TAB
+--========================
+MainTab:CreateToggle({
+Name = "Enable Speed",
+CurrentValue = false,
+Callback = function(v)
+_G.SpeedEnabled = v
+end,
+})
+
+MainTab:CreateSlider({
+Name = "WalkSpeed",
+Range = {1,300},
+Increment = 1,
+CurrentValue = 16,
+Callback = function(v)
+_G.WalkSpeed = v
+end,
+})
+
+MainTab:CreateToggle({
+Name = "Enable Jump",
+CurrentValue = false,
+Callback = function(v)
+_G.JumpEnabled = v
+end,
+})
+
+MainTab:CreateSlider({
+Name = "JumpPower",
+Range = {1,250},
+Increment = 1,
+CurrentValue = 50,
+Callback = function(v)
+_G.JumpPower = v
+end,
+})
+
+MainTab:CreateToggle({
+Name = "Noclip",
+CurrentValue = false,
+Callback = function(v)
+_G.Noclip = v
+end,
+})
+
+MainTab:CreateToggle({
+Name = "Fly",
+CurrentValue = false,
+Callback = function(v)
+
+_G.Fly = v  
+
+  if v then  
+      StartFly()  
+  end
+
+end,
+})
+
+--========================
+-- AIM TAB
+--========================
+AimTab:CreateToggle({
+Name = "Show FOV",
+CurrentValue = false,
+Callback = function(v)
+_G.ShowFOV = v
+end,
+})
+
+AimTab:CreateSlider({
+Name = "FOV Size",
+Range = {1,300},
+Increment = 1,
+CurrentValue = 100,
+Callback = function(v)
+_G.FOVSize = v
+end,
+})
+
+AimTab:CreateToggle({
+Name = "Crosshair",
+CurrentValue = false,
+Callback = function(v)
+_G.Crosshair = v
+end,
+})
+
+AimTab:CreateToggle({
+Name = "Target Indicator",
+CurrentValue = false,
+Callback = function(v)
+_G.TargetIndicator = v
+end,
+})
+
+Rayfield:Notify({
+Title = "Tamdz Hub Final V2",
+Content = "Loaded Successfully!",
+Duration = 5,
+})
